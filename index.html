@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html class="dark" lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>UHO AI-Recommend | Cyberpunk Intelligence</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Courier+Prime&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<style>
+    body {
+        background-color: #0B0F19;
+        color: #FFFFFF;
+        overflow-x: hidden;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .scanline-overlay {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.1) 50%),
+                    linear-gradient(90deg, rgba(255,0,0,0.02), rgba(0,255,0,0.01), rgba(0,0,255,0.02));
+        background-size: 100% 3px, 3px 100%;
+        z-index: 50;
+        pointer-events: none;
+        opacity: 0.15;
+    }
+
+    .glow-tl { position:absolute; top:-10%; left:-10%; width:50%; height:50%; background:radial-gradient(circle,rgba(0,242,254,0.15) 0%,rgba(0,242,254,0) 70%); filter:blur(80px); z-index:0; }
+    .glow-br { position:absolute; bottom:-10%; right:-10%; width:50%; height:50%; background:radial-gradient(circle,rgba(0,242,254,0.12) 0%,rgba(0,242,254,0) 70%); filter:blur(80px); z-index:0; }
+    .glow-tr { position:absolute; top:-10%; right:-10%; width:50%; height:50%; background:radial-gradient(circle,rgba(243,85,218,0.15) 0%,rgba(243,85,218,0) 70%); filter:blur(80px); z-index:0; }
+    .glow-bl { position:absolute; bottom:-10%; left:-10%; width:50%; height:50%; background:radial-gradient(circle,rgba(243,85,218,0.1) 0%,rgba(243,85,218,0) 70%); filter:blur(80px); z-index:0; }
+
+    @keyframes bounce-subtle {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(10px); }
+    }
+    .animate-bounce-subtle { animation: bounce-subtle 2s infinite ease-in-out; }
+
+    .neon-border-btn {
+        position: relative;
+        background: rgba(11,15,25,0.8);
+        border: 1px solid rgba(0,242,254,0.3);
+        transition: all 0.3s ease;
+    }
+    .neon-border-btn:hover {
+        border-color: #00F2FE;
+        box-shadow: 0 0 15px rgba(0,242,254,0.4);
+        transform: translateY(-1px);
+    }
+
+    .hero-headline { text-wrap: balance; }
+    .hairline-separator { border-bottom: 1px solid rgba(148,163,184,0.15); }
+
+    .custom-textarea:focus {
+        box-shadow: 0 0 15px rgba(0,242,254,0.3);
+        border-color: #00F2FE !important;
+        outline: none;
+    }
+
+    .cta-gradient-btn {
+        background: linear-gradient(90deg, #00F2FE 0%, #F355DA 100%);
+        transition: all 0.3s ease;
+    }
+    .cta-gradient-btn:hover {
+        box-shadow: 0 0 25px rgba(0,242,254,0.5), 0 0 25px rgba(243,85,218,0.3);
+        transform: scale(1.02);
+    }
+    .cta-gradient-btn:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .tag-pill {
+        background: rgba(22,28,42,0.8);
+        border: 1px solid rgba(148,163,184,0.2);
+        transition: all 0.2s ease;
+        cursor: pointer;
+    }
+    .tag-pill:hover, .tag-pill.active {
+        border-color: #00F2FE;
+        color: #00F2FE;
+        background: rgba(0,242,254,0.05);
+    }
+
+    /* ===================== LOADING STATE ===================== */
+    #loading-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 200;
+        background: rgba(11,15,25,0.92);
+        backdrop-filter: blur(12px);
+        align-items: center;
+        justify-content: center;
+    }
+    #loading-overlay.active {
+        display: flex;
+    }
+
+    .loading-card {
+        background: #161C2A;
+        border: 1px solid rgba(0,242,254,0.2);
+        border-radius: 16px;
+        padding: 48px 56px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 24px;
+        max-width: 440px;
+        width: 90%;
+        box-shadow: 0 0 60px rgba(0,242,254,0.08), 0 0 60px rgba(243,85,218,0.06);
+    }
+
+    /* Orb spinner */
+    .orb-wrap {
+        position: relative;
+        width: 80px;
+        height: 80px;
+    }
+    .orb-core {
+        position: absolute;
+        inset: 12px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 35%, #00F2FE, #0a3a8a);
+        box-shadow: 0 0 30px rgba(0,242,254,0.7), 0 0 60px rgba(0,242,254,0.3);
+        animation: orb-pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes orb-pulse {
+        0%, 100% { transform: scale(1); box-shadow: 0 0 30px rgba(0,242,254,0.7), 0 0 60px rgba(0,242,254,0.3); }
+        50% { transform: scale(1.12); box-shadow: 0 0 50px rgba(0,242,254,0.9), 0 0 90px rgba(243,85,218,0.3); }
+    }
+    .orb-ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 2px solid transparent;
+        border-top-color: #00F2FE;
+        border-right-color: rgba(0,242,254,0.3);
+        animation: spin 1.2s linear infinite;
+    }
+    .orb-ring-2 {
+        position: absolute;
+        inset: 4px;
+        border-radius: 50%;
+        border: 1px solid transparent;
+        border-bottom-color: #F355DA;
+        border-left-color: rgba(243,85,218,0.3);
+        animation: spin 1.8s linear infinite reverse;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Progress bar */
+    .progress-track {
+        width: 100%;
+        height: 3px;
+        background: rgba(148,163,184,0.1);
+        border-radius: 99px;
+        overflow: hidden;
+    }
+    .progress-bar {
+        height: 100%;
+        background: linear-gradient(90deg, #00F2FE, #F355DA);
+        border-radius: 99px;
+        animation: progress-fill 2.4s ease-in-out forwards;
+        box-shadow: 0 0 10px rgba(0,242,254,0.5);
+    }
+    @keyframes progress-fill {
+        0%   { width: 0%; }
+        30%  { width: 35%; }
+        60%  { width: 65%; }
+        85%  { width: 85%; }
+        100% { width: 98%; }
+    }
+
+    /* Status dots */
+    .status-dot {
+        width: 6px; height: 6px;
+        border-radius: 50%;
+        background: #00F2FE;
+        box-shadow: 0 0 8px #00F2FE;
+        animation: blink 1.2s ease-in-out infinite;
+    }
+    .status-dot.magenta {
+        background: #F355DA;
+        box-shadow: 0 0 8px #F355DA;
+        animation-delay: 0.6s;
+    }
+    @keyframes blink {
+        0%,100% { opacity: 1; }
+        50% { opacity: 0.2; }
+    }
+
+    /* Typing dots */
+    .typing-dot {
+        display: inline-block;
+        animation: typing 1.4s ease-in-out infinite;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typing {
+        0%,60%,100% { opacity: 1; transform: translateY(0); }
+        30% { opacity: 0.2; transform: translateY(-4px); }
+    }
+
+    /* Step list */
+    .step-item {
+        font-family: 'Courier Prime', monospace;
+        font-size: 11px;
+        color: rgba(148,163,184,0.5);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        opacity: 0;
+        transform: translateX(-8px);
+        transition: all 0.4s ease;
+    }
+    .step-item.visible {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    .step-item .step-dot {
+        width: 4px; height: 4px;
+        border-radius: 50%;
+        background: #00F2FE;
+        flex-shrink: 0;
+    }
+
+    /* Results section hidden initially */
+    #results-section { display: none; }
+    #results-section.visible { display: block; }
+
+    /* Fade in animation for results */
+    @keyframes fade-up {
+        from { opacity: 0; transform: translateY(30px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .result-card-anim {
+        animation: fade-up 0.6s ease forwards;
+        opacity: 0;
+    }
+    .result-card-anim:nth-child(1) { animation-delay: 0.1s; }
+    .result-card-anim:nth-child(2) { animation-delay: 0.3s; }
+    .result-card-anim:nth-child(3) { animation-delay: 0.5s; }
+</style>
+<script>
+    tailwind.config = {
+        darkMode: "class",
+        theme: {
+            extend: {
+                colors: {
+                    "surface-container": "#122131",
+                    "surface-container-highest": "#273647",
+                    "text-primary": "#FFFFFF",
+                    "text-muted": "#94A3B8",
+                    "border-subtle": "rgba(148, 163, 184, 0.15)",
+                    "primary-fixed-dim": "#00dce6",
+                    "on-primary-fixed": "#002022",
+                    "primary-container": "#00f2fe",
+                },
+                spacing: {
+                    "container-max": "1280px",
+                    "gutter": "24px",
+                    "margin-desktop": "48px",
+                    "margin-mobile": "16px"
+                },
+                fontFamily: {
+                    "body-lg": ["Plus Jakarta Sans"],
+                    "body-sm": ["Plus Jakarta Sans"],
+                    "mono-data": ["Courier Prime"],
+                    "headline-lg": ["Plus Jakarta Sans"],
+                    "headline-md": ["Plus Jakarta Sans"],
+                    "label-caps": ["Plus Jakarta Sans"],
+                }
+            }
+        }
+    }
+</script>
+</head>
+<body class="relative min-h-screen">
+<div class="scanline-overlay"></div>
+<div class="glow-tl"></div>
+<div class="glow-tr"></div>
+<div class="glow-bl"></div>
+<div class="glow-br"></div>
+
+<!-- =================== LOADING OVERLAY =================== -->
+<div id="loading-overlay">
+    <div class="loading-card">
+        <!-- Orb spinner -->
+        <div class="orb-wrap">
+            <div class="orb-ring"></div>
+            <div class="orb-ring-2"></div>
+            <div class="orb-core"></div>
+        </div>
+
+        <!-- Title -->
+        <div class="text-center space-y-2">
+            <h3 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:20px;font-weight:700;color:#fff;">
+                Menganalisis minat kamu<span class="typing-dot">.</span><span class="typing-dot">.</span><span class="typing-dot">.</span>
+            </h3>
+            <p style="font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;color:rgba(148,163,184,0.7);">NLP Engine sedang memproses input kamu</p>
+        </div>
+
+        <!-- Progress -->
+        <div style="width:100%;" class="space-y-2">
+            <div style="display:flex;justify-content:space-between;font-family:'Courier Prime',monospace;font-size:10px;letter-spacing:0.1em;color:#00F2FE;text-transform:uppercase;">
+                <span>Process Status: Active</span>
+                <span id="pct">0%</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+        </div>
+
+        <!-- Step log -->
+        <div style="width:100%;display:flex;flex-direction:column;gap:6px;" id="step-log">
+            <div class="step-item" id="step-1"><div class="step-dot"></div> Tokenizing input text...</div>
+            <div class="step-item" id="step-2"><div class="step-dot" style="background:#F355DA;"></div> Running semantic similarity model...</div>
+            <div class="step-item" id="step-3"><div class="step-dot"></div> Matching with UKM database...</div>
+            <div class="step-item" id="step-4"><div class="step-dot" style="background:#F355DA;"></div> Generating recommendations...</div>
+        </div>
+
+        <!-- Status indicators -->
+        <div style="display:flex;gap:20px;align-items:center;">
+            <div style="display:flex;align-items:center;gap:6px;">
+                <div class="status-dot"></div>
+                <span style="font-family:'Courier Prime',monospace;font-size:10px;letter-spacing:0.1em;color:rgba(148,163,184,0.5);text-transform:uppercase;">System Ready</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+                <div class="status-dot magenta"></div>
+                <span style="font-family:'Courier Prime',monospace;font-size:10px;letter-spacing:0.1em;color:rgba(148,163,184,0.5);text-transform:uppercase;">Data Sync</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- =================== NAVBAR =================== -->
+<nav class="fixed top-0 left-0 w-full z-40 backdrop-blur-md bg-opacity-80 hairline-separator">
+    <div class="max-w-[1280px] mx-auto px-12 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <span style="font-family:'Plus Jakarta Sans',sans-serif;font-size:20px;font-weight:800;background:linear-gradient(90deg,#00F2FE,#F355DA);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">UHO</span>
+            <span style="font-size:11px;background:#00F2FE;color:#002022;font-weight:700;padding:1px 5px;border-radius:4px;font-family:'Courier Prime',monospace;">AI</span>
+        </div>
+        <div class="absolute left-1/2 -translate-x-1/2 hidden md:block">
+            <span style="font-family:'Plus Jakarta Sans',sans-serif;font-size:18px;font-weight:700;letter-spacing:-0.02em;color:#fff;">UHO AI-Recommend</span>
+        </div>
+        <div>
+            <a class="neon-border-btn px-6 py-2 rounded-lg" href="#"
+               style="font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;letter-spacing:0.1em;font-weight:600;color:#00dce6;text-transform:uppercase;text-decoration:none;">
+                Tentang UKM
+            </a>
+        </div>
+    </div>
+</nav>
+
+<!-- =================== HERO =================== -->
+<main class="relative z-10 flex flex-col items-center justify-center min-h-screen text-center px-4 md:px-12 pt-24 overflow-hidden">
+    <div class="max-w-4xl mx-auto space-y-6">
+        <div style="display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:99px;background:rgba(18,33,49,1);border:1px solid rgba(148,163,184,0.15);backdrop-filter:blur(8px);">
+            <span style="width:8px;height:8px;border-radius:50%;background:#00F2FE;box-shadow:0 0 8px #00F2FE;display:block;"></span>
+            <span style="font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;letter-spacing:0.1em;font-weight:600;color:rgba(185,202,203,1);text-transform:uppercase;">Powered by Synthetic Engine V3.0</span>
+        </div>
+        <h1 class="hero-headline" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:clamp(36px,6vw,64px);font-weight:800;line-height:1.1;letter-spacing:-0.02em;color:#fff;">
+            Temukan <span style="color:#00F2FE;">Passion</span> <span style="color:#F355DA;">UKM-mu</span><br>di UHO dalam Sekali Curhat.
+        </h1>
+        <p style="max-width:560px;margin:0 auto;font-family:'Plus Jakarta Sans',sans-serif;font-size:16px;line-height:1.6;color:#94A3B8;">
+            Teknologi NLP kami akan menganalisis minat dan hobimu untuk merekomendasikan UKM paling cocok secara instan. Mulai eksplorasi bakatmu dengan presisi digital.
+        </p>
+    </div>
+    <div class="absolute bottom-12 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
+        <span style="font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;letter-spacing:0.3em;color:#94A3B8;opacity:0.6;text-transform:uppercase;">Initialize Scroll</span>
+        <div class="animate-bounce-subtle">
+            <span class="material-symbols-outlined" style="color:#00dce6;font-size:36px;font-variation-settings:'FILL' 0;">keyboard_double_arrow_down</span>
+        </div>
+    </div>
+</main>
+
+<!-- =================== INPUT SECTION =================== -->
+<section class="relative z-10 py-24 px-4 md:px-12" style="background:#0B0F19;">
+    <div class="max-w-4xl mx-auto">
+        <div style="background:#161C2A;border-radius:12px;border:1px solid rgba(148,163,184,0.15);padding:32px 40px;" class="space-y-6 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:20px;font-weight:600;letter-spacing:-0.01em;color:#fff;display:flex;align-items:center;gap:8px;">
+                    <span class="material-symbols-outlined" style="color:#00F2FE;">psychology</span>
+                    Curhat Minatmu
+                </h3>
+                <span style="font-family:'Courier Prime',monospace;font-size:13px;color:#00F2FE;opacity:0.6;">NLP_READY_V3.0</span>
+            </div>
+
+            <div>
+                <textarea id="minat-input" class="custom-textarea w-full h-48 rounded-lg p-4 resize-none transition-all"
+                    style="background:#0D121F;border:1px solid rgba(148,163,184,0.15);color:#fff;font-family:'Plus Jakarta Sans',sans-serif;font-size:15px;"
+                    placeholder="Contoh: Saya suka fotografi, suka jalan-jalan ke alam, dan tertarik belajar jurnalistik..."></textarea>
+
+                <div class="mt-4 flex flex-wrap gap-2">
+                    <button class="tag-pill px-4 py-1.5 rounded-full" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:10px;letter-spacing:0.1em;font-weight:600;color:#94A3B8;text-transform:uppercase;" data-tag="Coding">💻 Coding</button>
+                    <button class="tag-pill px-4 py-1.5 rounded-full" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:10px;letter-spacing:0.1em;font-weight:600;color:#94A3B8;text-transform:uppercase;" data-tag="Fotografi">📸 Fotografi</button>
+                    <button class="tag-pill px-4 py-1.5 rounded-full" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:10px;letter-spacing:0.1em;font-weight:600;color:#94A3B8;text-transform:uppercase;" data-tag="Seni/Musik">🎨 Seni/Musik</button>
+                    <button class="tag-pill px-4 py-1.5 rounded-full" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:10px;letter-spacing:0.1em;font-weight:600;color:#94A3B8;text-transform:uppercase;" data-tag="Pecinta Alam">⛺ Pecinta Alam</button>
+                    <button class="tag-pill px-4 py-1.5 rounded-full" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:10px;letter-spacing:0.1em;font-weight:600;color:#94A3B8;text-transform:uppercase;" data-tag="Bela Diri">🥋 Bela Diri</button>
+                </div>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;padding-top:16px;border-top:1px solid rgba(148,163,184,0.15);">
+                <button id="analisis-btn" class="cta-gradient-btn px-8 py-3 rounded-lg font-bold flex items-center gap-2"
+                    style="font-family:'Plus Jakarta Sans',sans-serif;font-size:15px;color:#002022;">
+                    Analisis Minat Saya ✨
+                </button>
+            </div>
+        </div>
+
+        <div class="mt-4 text-center">
+            <p style="font-family:'Courier Prime',monospace;font-size:13px;color:#94A3B8;opacity:0.4;" id="status-text">
+                System: Encrypting user input... Waiting for neural activation.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- =================== RESULTS SECTION =================== -->
+<section id="results-section" class="relative z-10 py-24 px-4 md:px-12">
+    <div class="max-w-[1280px] mx-auto">
+        <div class="mb-12">
+            <h2 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:20px;font-weight:600;letter-spacing:-0.01em;color:#fff;margin-bottom:8px;">
+                Minat Anda: <span id="result-label" style="color:#F355DA;">"—"</span>
+            </h2>
+            <div style="height:3px;width:96px;background:linear-gradient(90deg,#00F2FE,transparent);border-radius:99px;"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <!-- Card #1: GDSC UHO -->
+            <div class="result-card-anim bg-[#161C2A] rounded-xl p-8 flex flex-col space-y-6"
+                 style="border:2px solid rgba(0,242,254,0.3);box-shadow:0 0 30px rgba(0,242,254,0.1);transform:scale(1.03);">
+                <div class="flex justify-between items-start">
+                    <div style="width:48px;height:48px;border-radius:8px;background:rgba(0,242,254,0.1);border:1px solid #00F2FE;display:flex;align-items:center;justify-content:center;font-weight:700;color:#00F2FE;font-size:20px;">#1</div>
+                    <span style="padding:4px 12px;border-radius:99px;background:rgba(39,54,71,1);border:1px solid rgba(148,163,184,0.15);font-family:'Plus Jakarta Sans',sans-serif;font-size:10px;letter-spacing:0.1em;font-weight:600;color:#94A3B8;text-transform:uppercase;">Minat Utama</span>
+                </div>
+                <div class="space-y-2">
+                    <h4 class="text-white font-bold text-lg">Google Developer Student Clubs (GDSC) UHO</h4>
+                    <span style="display:inline-block;padding:3px 10px;border-radius:4px;background:rgba(0,242,254,0.05);border:1px solid rgba(0,242,254,0.2);font-family:'Plus Jakarta Sans',sans-serif;font-size:10px;letter-spacing:0.1em;font-weight:600;color:#00F2FE;">Software Engineering</span>
+                </div>
+                <div class="space-y-2">
+                    <div style="display:flex;justify-content:space-between;font-family:'Plus Jakarta Sans',sans-serif;font-size:10px;letter-spacing:0.1em;font-weight:600;color:#94A3B8;text-transform:uppercase;">
+                        <span>Match Score</span><span style="color:#00F2FE;">98%</span>
+                    </div>
+                    <div style="height:6px;width:100%;background:#122131;border-radius:99px;overflow:hidden;">
+                        <div style="height:100%;width:98%;background:#00F2FE;box-shadow:0 0 10px #00F2FE;border-radius:99px;"></div>
+                    </div>
+                </div>
+                <p style="font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;color:#94A3B8;line-height:1.6;">
+                    Sistem mendeteksi kecocokan tinggi pada kata kunci <span style="color:#F355DA;font-weight:600;">"Coding"</span>. GDSC menyediakan kurikulum mutakhir langsung dari Google untuk pengembangan aplikasi.
+                </p>
+            </div>
+
+            <!-- Card #2: UKM Penalaran -->
+            <div class="result-card-anim bg-[#161C2A] rounded-xl p-8 flex flex-col space-y-6"
+                 style="border:1px solid rgba(148,163,184,0.15);">
+                <div class="flex justify-between items-start">
+                    <div style="width:48px;height:48px;border-radius:8px;background:rgba(243,85,218,0.1);border:1px solid #F355DA;display:flex;align-items:center;justify-content:center;font-weight:700;color:#F355DA;font-size:20px;">#2</div>
+                    <span style="padding:4px 12px;border-radius:99px;background:rgba(39,54,71,1);border:1px solid rgba(148,163,184,0.15);font-family:'Plus Jakarta Sans',sans-serif;font-size:10px;letter-spacing:0.1em;font-weight:600;color:#94A3B8;text-transform:uppercase;">Rekomendasi</span>
+                </div>
+                <div class="space-y-2">
+                    <h4 class="text-white font-bold text-lg">UKM Penalaran UHO</h4>
+                    <span style="display:inline-block;padding:3px 10px;border-radius:4px;background:rgba(243,85,218,0.05);border:1px solid rgba(243,85,218,0.2);font-family:'Plus Jakarta Sans',sans-serif;font-size:10px;letter-spacing:0.1em;font-weight:600;color:#F355DA;">Logika &amp; Riset Data</span>
+                </div>
+                <div class="space-y-2">
+                    <div style="display:flex;justify-content:space-between;font-family:'Plus Jakarta Sans',sans-serif;font-size:10px;letter-spacing:0.1em;font-weight:600;color:#94A3B8;text-transform:uppercase;">
+                        <span>Match Score</span><span style="color:#00F2FE;">84%</span>
+                    </div>
+                    <div style="height:6px;width:100%;background:#122131;border-radius:99px;overflow:hidden;">
+                        <div style="height:100%;width:84%;background:#00F2FE;box-shadow:0 0 10px #00F2FE;border-radius:99px;"></div>
+                    </div>
+                </div>
+                <p style="font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;color:#94A3B8;line-height:1.6;">
+                    Dunia pemrograman sangat lekat dengan <span style="color:#F355DA;font-weight:600;">logika, algoritma, dan analisis data</span>. UKM ini melatih ketajaman berpikir komputasional dan riset ilmiah Anda.
+                </p>
+            </div>
+
+            <!-- Card #3: UKM Kewirausahaan -->
+            <div class="result-card-anim bg-[#161C2A] rounded-xl p-8 flex flex-col space-y-6"
+                 style="border:1px solid rgba(148,163,184,0.15);">
+                <div class="flex justify-between items-start">
+                    <div style="width:48px;height:48px;border-radius:8px;background:rgba(243,85,218,0.1);border:1px solid #F355DA;display:flex;align-items:center;justify-content:center;font-weight:700;color:#F355DA;font-size:20px;">#3</div>
+                    <span style="padding:4px 12px;border-radius:99px;background:rgba(39,54,71,1);border:1px solid rgba(148,163,184,0.15);font-family:'Plus Jakarta Sans',sans-serif;font-size:10px;letter-spacing:0.1em;font-weight:600;color:#94A3B8;text-transform:uppercase;">Rekomendasi</span>
+                </div>
+                <div class="space-y-2">
+                    <h4 class="text-white font-bold text-lg">UKM Kewirausahaan UHO</h4>
+                    <span style="display:inline-block;padding:3px 10px;border-radius:4px;background:rgba(243,85,218,0.05);border:1px solid rgba(243,85,218,0.2);font-family:'Plus Jakarta Sans',sans-serif;font-size:10px;letter-spacing:0.1em;font-weight:600;color:#F355DA;">Technopreneurship</span>
+                </div>
+                <div class="space-y-2">
+                    <div style="display:flex;justify-content:space-between;font-family:'Plus Jakarta Sans',sans-serif;font-size:10px;letter-spacing:0.1em;font-weight:600;color:#94A3B8;text-transform:uppercase;">
+                        <span>Match Score</span><span style="color:#00F2FE;">75%</span>
+                    </div>
+                    <div style="height:6px;width:100%;background:#122131;border-radius:99px;overflow:hidden;">
+                        <div style="height:100%;width:75%;background:#00F2FE;box-shadow:0 0 10px #00F2FE;border-radius:99px;"></div>
+                    </div>
+                </div>
+                <p style="font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;color:#94A3B8;line-height:1.6;">
+                    Menjembatani keahlian teknis pemrograman Anda untuk dikembangkan menjadi <span style="color:#F355DA;font-weight:600;">produk startup digital</span> atau platform bisnis yang bernilai jual tinggi.
+                </p>
+            </div>
+        </div>
+
+        <div class="mt-24 flex flex-col items-center gap-8">
+            <span style="font-family:'Plus Jakarta Sans',sans-serif;font-size:16px;font-weight:800;background:linear-gradient(90deg,#00F2FE,#F355DA);-webkit-background-clip:text;-webkit-text-fill-color:transparent;opacity:0.5;">UHO AI</span>
+            <button id="reset-btn" style="padding:12px 32px;border-radius:8px;border:1px solid rgba(148,163,184,0.3);color:#94A3B8;font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;letter-spacing:0.1em;font-weight:600;text-transform:uppercase;background:none;cursor:pointer;transition:all 0.3s;" onmouseover="this.style.borderColor='#00F2FE';this.style.color='#00F2FE';" onmouseout="this.style.borderColor='rgba(148,163,184,0.3)';this.style.color='#94A3B8';">
+                Coba Lagi / Ketik Ulang Minat
+            </button>
+        </div>
+    </div>
+</section>
+
+<script>
+    // ---- Parallax ----
+    document.addEventListener('mousemove', (e) => {
+        const moveX = (e.clientX - window.innerWidth / 2) * 0.01;
+        const moveY = (e.clientY - window.innerHeight / 2) * 0.01;
+        const hero = document.querySelector('.hero-headline');
+        if (hero) hero.style.transform = `translate(${moveX}px, ${moveY}px)`;
+        document.querySelectorAll('.glow-tl,.glow-br,.glow-tr,.glow-bl').forEach((g, i) => {
+            const f = (i + 1) * 0.02;
+            g.style.transform = `translate(${moveX * f * 50}px, ${moveY * f * 50}px)`;
+        });
+    });
+
+    // ---- Tag pills ----
+    const textarea = document.getElementById('minat-input');
+    document.querySelectorAll('.tag-pill').forEach(tag => {
+        tag.addEventListener('click', () => {
+            const val = tag.dataset.tag;
+            textarea.value += (textarea.value ? ', ' : '') + val;
+            tag.classList.toggle('active');
+        });
+    });
+
+    // ---- Loading logic ----
+    function showLoading(inputText) {
+        const overlay = document.getElementById('loading-overlay');
+        overlay.classList.add('active');
+
+        // Animate percentage counter
+        const pctEl = document.getElementById('pct');
+        let pct = 0;
+        const targets = [35, 65, 85, 98];
+        let tIdx = 0;
+        const pctInterval = setInterval(() => {
+            if (pct < targets[tIdx]) {
+                pct++;
+                pctEl.textContent = pct + '%';
+            } else {
+                tIdx = Math.min(tIdx + 1, targets.length - 1);
+            }
+            if (pct >= 98) clearInterval(pctInterval);
+        }, 24);
+
+        // Reveal step items
+        const steps = ['step-1','step-2','step-3','step-4'];
+        const delays = [300, 800, 1400, 2000];
+        steps.forEach((id, i) => {
+            setTimeout(() => {
+                document.getElementById(id).classList.add('visible');
+            }, delays[i]);
+        });
+
+        // Show results after 2.8s
+        setTimeout(() => {
+            overlay.classList.remove('active');
+            showResults(inputText);
+        }, 2800);
+    }
+
+    function showResults(inputText) {
+        // Update label
+        const label = inputText.length > 40 ? inputText.substring(0,40) + '...' : inputText;
+        document.getElementById('result-label').textContent = '"' + (label || 'Minat Kamu') + '"';
+
+        // Show section
+        const section = document.getElementById('results-section');
+        section.classList.add('visible');
+
+        // Scroll to results
+        setTimeout(() => {
+            section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
+
+        // Update status text
+        document.getElementById('status-text').textContent = 'System: Analysis complete. Results rendered.';
+
+        // Reset step items for next run
+        document.querySelectorAll('.step-item').forEach(s => s.classList.remove('visible'));
+    }
+
+    // ---- Analisis button ----
+    document.getElementById('analisis-btn').addEventListener('click', () => {
+        const val = textarea.value.trim();
+        if (!val) {
+            textarea.style.borderColor = '#F355DA';
+            textarea.style.boxShadow = '0 0 15px rgba(243,85,218,0.3)';
+            setTimeout(() => {
+                textarea.style.borderColor = '';
+                textarea.style.boxShadow = '';
+            }, 1500);
+            return;
+        }
+        showLoading(val);
+    });
+
+    // ---- Reset button ----
+    document.getElementById('reset-btn').addEventListener('click', () => {
+        document.getElementById('results-section').classList.remove('visible');
+        textarea.value = '';
+        document.querySelectorAll('.tag-pill').forEach(t => t.classList.remove('active'));
+        document.getElementById('status-text').textContent = 'System: Encrypting user input... Waiting for neural activation.';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+</script>
+</body>
+</html>
